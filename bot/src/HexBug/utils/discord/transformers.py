@@ -140,9 +140,18 @@ class ModInfoTransformer(PfzyAutocompleteTransformer):
 
 
 class PatternInfoTransformer(PfzyAutocompleteTransformer):
+    # mapping of exact pattern name to its resource location
+    _pattern_name_mapping: dict[str, str]
+    
     @override
     async def transform(self, interaction: Interaction, value: str) -> PatternInfo:
-        pattern_id = ResourceLocation.from_str(value)
+        try:
+            pattern_id = ResourceLocation.from_str(value)
+        except ValueError:
+            pattern_id = self._pattern_name_mapping.get(value, None)
+            if pattern_id is None:
+                raise
+
         registry = HexBugBot.registry_of(interaction)
         pattern = registry.patterns.get(pattern_id)
         if pattern is None:
@@ -152,6 +161,7 @@ class PatternInfoTransformer(PfzyAutocompleteTransformer):
     @override
     async def _setup_autocomplete(self, interaction: Interaction):
         self._words.clear()
+        self._pattern_name_mapping = dict()
 
         registry = HexBugBot.registry_of(interaction)
         for pattern in registry.patterns.values():
@@ -168,6 +178,7 @@ class PatternInfoTransformer(PfzyAutocompleteTransformer):
                         value=str(pattern.id),
                     )
                 )
+            self._pattern_name_mapping[pattern.name] = str(pattern.id)
 
         self._words.sort(key=lambda w: w["name"].lower())
 
