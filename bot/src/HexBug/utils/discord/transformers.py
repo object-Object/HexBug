@@ -142,9 +142,13 @@ class ModInfoTransformer(PfzyAutocompleteTransformer):
 class PatternInfoTransformer(PfzyAutocompleteTransformer):
     @override
     async def transform(self, interaction: Interaction, value: str) -> PatternInfo:
-        pattern_id = ResourceLocation.from_str(value)
         registry = HexBugBot.registry_of(interaction)
-        pattern = registry.patterns.get(pattern_id)
+        try:
+            pattern_id = ResourceLocation.from_str(value)
+            pattern = registry.patterns.get(pattern_id)
+        except ValueError:
+            pattern = registry.lookups.name.get(value, None)
+
         if pattern is None:
             raise ValueError("Unknown pattern.")
         return pattern
